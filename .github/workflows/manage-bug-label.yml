@@ -1,0 +1,35 @@
+name: Manage PR "bug" label
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read # Recommended for actions/checkout
+  pull-requests: write
+  issues: write
+
+jobs:
+  manage-bug-label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check if branch contains "bug"
+        id: check-branch
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const branchName = context.payload.pull_request.head.ref;
+            const containsBug = branchName.toLowerCase().startsWith('bug');
+            core.setOutput('contains_bug', containsBug.toString());
+
+      - name: Add "bug" label if branch contains "bug"
+        if: steps.check-branch.outputs.contains_bug == 'true'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ['bug'],
+            });
